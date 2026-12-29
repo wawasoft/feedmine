@@ -3,14 +3,15 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts.feed_discovery import registry
+from scripts.catalog_collections import PRODUCTION_COUNTRY_COLLECTION
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-COUNTRIES_DIR = Path(__file__).resolve().parents[3] / "feedmine" / "Resources" / "Feeds" / "countries"
+COUNTRIES_DIR = Path(__file__).resolve().parents[3] / "feedmine" / "Resources" / "Feeds" / PRODUCTION_COUNTRY_COLLECTION
 
 
 def test_every_country_folder_has_metadata():
     countries = registry.load_countries(DATA / "countries.json")
-    folders = {p.name for p in COUNTRIES_DIR.iterdir() if p.is_dir()}
+    folders = {p.name.replace("_", "-") for p in COUNTRIES_DIR.iterdir() if p.is_dir()}
     assert folders <= set(countries), f"missing: {folders - set(countries)}"
 
 
