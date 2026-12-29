@@ -27,7 +27,14 @@ from scripts.expansion.screen import POLICY
 RULES = {r.subcategory: r for r in TOPIC_RULES}
 
 
+MANUAL_HOLDS = {
+    r["input_id"] for r in csvrows(Path(__file__).with_name("manual-holds.csv"))
+}
+
+
 def gate(row, signal):
+    if row.get("input_id") in MANUAL_HOLDS:
+        return "hold"
     if row["state"].startswith("fetch:"):
         return "fetch"
     if row["state"] not in ("topic", "candidate") or row["media"] != "text":

@@ -135,3 +135,21 @@ def test_gate():
     assert gate(row, {"subcategory": "Software & Computing"}) == "disagree"
     assert gate(dict(row, state="redirect+topic"), {"subcategory": "Music"}) == "hold"
     assert gate(dict(row, state="fetch:403"), None) == "fetch"
+
+
+def test_manual_hold():
+    from scripts.expansion.propose import MANUAL_HOLDS, gate
+
+    assert len(MANUAL_HOLDS) == 41
+    assert (
+        gate(
+            {
+                "input_id": next(iter(MANUAL_HOLDS)),
+                "state": "candidate",
+                "media": "text",
+                "subcategory": "Music",
+            },
+            {"subcategory": "Music"},
+        )
+        == "hold"
+    )
