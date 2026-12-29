@@ -6,3 +6,5 @@ py3langid==0.4.0
 pytest>=8
 duckdb>=0.9
 scikit-learn>=1.4,<2
+pycld2==0.42
+pyahocorasick>=2.1,<3

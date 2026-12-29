@@ -57,11 +57,11 @@ def checked_socket(info):
     return socket.socket(*info[:3])
 
 
-def clean(s):
-    return " ".join(html.unescape(re.sub("<[^>]*>", " ", s or "")).split())[:400]
+def clean(s,limit=400):
+    return " ".join(html.unescape(re.sub("<[^>]*>", " ", s or "")).split())[:limit]
 
 
-def parse(data):
+def parse(data, *, extended=False):
     root = ET.fromstring(data)
     for x in root.iter():
         x.tag = x.tag.split("}")[-1]
@@ -106,7 +106,7 @@ def parse(data):
                     or x.findtext("date")
                     or x.findtext("updated")
                 ),
-                clean(
+                max((clean(x.findtext(k),1600) for k in ("summary","description","content","encoded")),key=len) if extended else clean(
                     x.findtext("summary")
                     or x.findtext("description")
                     or x.findtext("content")
@@ -172,7 +172,7 @@ def inventory(db, folder):
         db.execute("insert into inputs values(?)", (digest,))
 
 
-async def fetch(session, url, locks):
+async def fetch(session, url, locks, parser=parse):
     chain = []
     out = {"chain": chain}
     try:
@@ -204,7 +204,7 @@ async def fetch(session, url, locks):
                 out.update(
                     etag=r.headers.get("ETag"), sha=hashlib.sha256(buf).hexdigest()
                 )
-                out.update(await asyncio.to_thread(parse, bytes(buf)))
+                out.update(await asyncio.to_thread(parser, bytes(buf)))
                 if not out["items"]:
                     out["error"] = "empty"
                 return out

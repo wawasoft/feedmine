@@ -57,3 +57,23 @@ claims about ownership, original reporting or country are inferred.
 Report decisions describe the first screening pass. The sample includes
 held sources; count all decisions, not just previews. Never deploy this
 directory as a replacement for the production tree.
+
+## Second reading of pending feeds
+
+For the feeds still pending after the first pass and the manual multilingual
+review:
+
+    python -m scripts.expansion.deep build/expansion/run1 ../feed-expansion-waves/reviews/2026-12-29-expansion
+    python -m scripts.expansion.checks build/expansion/run1 <review> ../feed-repository-review --followup
+    python -m scripts.expansion.reading build/expansion/run1 <review> ../feed-repository-review --followup
+    python -m scripts.expansion.combine build/expansion/run1 <review> ../feed-repository-review <new output>
+
+`deep` refetches only feeds whose item summaries hit the 400-character cut and
+stores the longer excerpts in `deep/more.sqlite`. `checks` measures language
+with cld2, topic terms and policy/paywall/promotion flags; `reading` trains an
+independent per-item classifier over the catalog and votes across distinct
+items. Both accept `--followup` to run over the longer excerpts. `combine`
+drafts a proposal only when the per-item vote, the term automaton and the
+first-pass centroid agree on a plain text candidate with no risk flag.
+Descriptions remain short drafts from observed tags; the output is an
+isolated review snapshot, never a replacement for production `Feeds/`.
