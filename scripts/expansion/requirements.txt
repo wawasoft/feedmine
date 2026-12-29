@@ -1,0 +1,6 @@
+aiohttp>=3.12,<4
+certifi
+defusedxml
+pyarrow>=14
+py3langid==0.4.0
+pytest>=8
