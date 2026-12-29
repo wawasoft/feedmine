@@ -106,3 +106,32 @@ def test_screen():
     }
     assert "policy" in screen(a, 0, set(), ("Music", 0.1, []))["state"]
     assert screen({"error": "403"}, 0, set(), None)["state"] == "fetch:403"
+
+
+def test_evidence():
+    from scripts.expansion.evidence import repeated
+
+    assert not repeated(["Visit my .space blog about software architecture"] * 6)
+    assert not repeated(["Python Linux Django", "A walk", "The day", "Miscellany"])
+    assert (
+        repeated(
+            [
+                "Python on Linux",
+                "Django with Python",
+                "Linux tools",
+                "Python releases",
+                "Django for Linux",
+            ]
+        )[0]
+        == "Software & Computing"
+    )
+
+
+def test_gate():
+    from scripts.expansion.propose import gate
+
+    row = {"state": "topic", "subcategory": "Music", "media": "text"}
+    assert gate(row, {"subcategory": "Music"}) == "review"
+    assert gate(row, {"subcategory": "Software & Computing"}) == "disagree"
+    assert gate(dict(row, state="redirect+topic"), {"subcategory": "Music"}) == "hold"
+    assert gate(dict(row, state="fetch:403"), None) == "fetch"

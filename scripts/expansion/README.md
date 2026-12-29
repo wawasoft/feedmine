@@ -38,3 +38,22 @@ The margin is a cosine similarity difference, not a probability. Tags are
 provisional words present both in the sample and in catalog tags. All
 screening results require editorial review before production. In particular
 the cross-wave overlap check is a warning, not proof of duplication.
+
+## Independent topic evidence and proposed additions
+
+When all waves are complete run:
+
+    python -m scripts.expansion.evidence build/expansion/run1 --refresh
+    python -m scripts.expansion.propose build/expansion/run1 ../feed-repository-review build/expansion/run1/proposal
+    python -m scripts.build_catalog --feeds-root build/expansion/run1/proposal/preview --output build/expansion/run1/preview.sqlite --manifest-output build/expansion/run1/preview.json
+
+Use a new output folder for every proposal. Proposals require at least
+three topic terms across multiple distinct items and agreement with the
+catalog classifier. Conflicts, duplicate warnings, unavailable feeds,
+unknown languages and non-English material remain queued. Descriptions
+are deliberately short drafts generated from the observed tags. No
+claims about ownership, original reporting or country are inferred.
+
+Report decisions describe the first screening pass. The sample includes
+held sources; count all decisions, not just previews. Never deploy this
+directory as a replacement for the production tree.
