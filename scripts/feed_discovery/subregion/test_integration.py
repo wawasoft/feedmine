@@ -25,11 +25,20 @@ async def test_discover_subregion_returns_candidates():
     cfg = Config(max_results=2, timeout=5, concurrency=2, fresh=False)
 
     import aiohttp
-    async with aiohttp.ClientSession() as session:
-        candidates = await discover_subregion(
-            sub, "Nigeria", "Nigeria", set(), session, cfg,
-        )
-    assert isinstance(candidates, list)
+    module = "scripts.feed_discovery.subregion.discover_subregion"
+    url = "https://lagos.example.org/feed"
+    with (
+        patch(module + ".search.search", return_value=["https://lagos.example.org/news"]),
+        patch(module + ".discover.discover_feeds", new=AsyncMock(return_value=[url])),
+        patch(module + ".verify.verify_feed", new=AsyncMock(return_value=(True, 200, "Lagos News"))),
+        patch(module + "._discover_podcasts", new=AsyncMock(return_value=[])),
+        patch(module + "._discover_youtube", new=AsyncMock(return_value=[])),
+    ):
+        async with aiohttp.ClientSession() as session:
+            candidates = await discover_subregion(
+                sub, "Nigeria", "Nigeria", set(), session, cfg,
+            )
+    assert [(c.url, c.title) for c in candidates] == [(url, "Lagos News")]
 
 
 def test_enrich_and_write_roundtrip():
