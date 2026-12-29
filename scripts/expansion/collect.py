@@ -16,7 +16,7 @@ import time
 import zipfile
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin
 
 import aiohttp
 import certifi
@@ -244,11 +244,28 @@ def eligible(result, count, started, now):
     return now >= due
 
 
-async def run(db):
+def wave(index):
+    return f"wave{1 + (index + 5000) // 10000}"
+
+
+async def run(db, full=False, workers=16):
+    if full:
+        with db:
+            remaining = db.execute(
+                "select id from queue where batch='pending' order by id"
+            ).fetchall()
+            if len(remaining) not in (0, 70569):
+                raise ValueError("unexpected remainder")
+            db.executemany(
+                "update queue set batch=? where id=?",
+                ((wave(n), r[0]) for n, r in enumerate(remaining)),
+            )
+
     locks = defaultdict(asyncio.Lock)
     pending = []
     for i, url in db.execute(
-        "select id,url from queue where batch in ('retry','second') order by batch,id"
+        "select id,url from queue where batch in ('retry','second') or (? and batch like 'wave%') order by batch,id",
+        (full,),
     ):
         past = db.execute(
             "select started,result from attempts where id=? order by started desc", (i,)
@@ -274,22 +291,29 @@ async def run(db):
         async def worker():
             for i, url in jobs:
                 start = time.time()
-                result = await fetch(session, request_url(url), locks)
+                try:
+                    result = await fetch(session, request_url(url), locks)
+                except ValueError:
+                    result = {"error": "invalid-url", "chain": []}
                 with db:
                     db.execute(
                         "insert into attempts values(?,?,?)",
                         (i, start, json.dumps(result, ensure_ascii=False)),
                     )
 
-        await asyncio.gather(*(worker() for _ in range(16)))
+        await asyncio.gather(*(worker() for _ in range(workers)))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("directory", type=Path)
     parser.add_argument("--inputs", type=Path, default=Path.home() / "Downloads")
+    parser.add_argument("--full", action="store_true")
+    parser.add_argument("--workers", type=int, choices=range(1, 65), default=16)
     args = parser.parse_args()
     args.directory.mkdir(exist_ok=True, parents=True)
     db = sqlite3.connect(args.directory / "queue.sqlite")
     inventory(db, args.inputs)
-    asyncio.run(run(db))
+    db.execute("pragma journal_mode=WAL")
+    db.execute("pragma synchronous=NORMAL")
+    asyncio.run(run(db, args.full, args.workers))

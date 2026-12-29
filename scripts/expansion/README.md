@@ -17,3 +17,24 @@ It separately rechecks the pilot quarantine. Largest remainders allocate
 2,000 seats by origin. SHA-256 of fm1: plus source ID orders each stratum.
 Sampling operates on original identities. Redirects require subsequent review.
 No production OPML, remote inference, signing or publishing in this step.
+
+## Reconcile and screen
+
+    python -m scripts.expansion.review build/expansion/run1 /path/to/original-survey ../feed-repository-review --check-media
+    python -m scripts.expansion.collect build/expansion/run1 --full --workers 56
+    python -m scripts.expansion.screen build/expansion/run1 ../feed-repository-review --wait
+
+The first command requires the original audit/source-aliases.csv and the
+pilot_merged_parts Parquet directory. It rechecks four audio claims if not
+cached. Pilot topic overrides are keyed by the final ID. Output is isolated
+in corrected/Feeds. Use a fresh run for changed source material.
+
+The second command opts into eight waves ordered by canonical ID after
+sampling, with one concurrent request per host. The third can run alongside
+the collector. It processes complete cohorts, learns TF-IDF centroids from
+the reviewed catalog and writes local Parquets and reduced CSV ledgers.
+Use --refresh to rebuild after a new collection pass or classifier change.
+The margin is a cosine similarity difference, not a probability. Tags are
+provisional words present both in the sample and in catalog tags. All
+screening results require editorial review before production. In particular
+the cross-wave overlap check is a warning, not proof of duplication.

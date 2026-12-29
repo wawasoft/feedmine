@@ -35,3 +35,74 @@ def test_resume():
     assert not eligible({"error": "429", "retry_after": "30000"}, 1, 0, 24000)
     assert eligible({"error": "503"}, 1, 0, 21601)
     assert not eligible({"error": "503"}, 3, 0, 10**6)
+
+
+def test_classify():
+    from scripts.catalog_identity import compute_source_id as sid
+    from scripts.expansion.review import flags, infer
+
+    assert infer([]) == "und"
+    assert (
+        infer(
+            [
+                "A programação da semana traz notícias sobre as cidades brasileiras e a economia do país."
+            ]
+            * 6
+        )
+        == "pt"
+    )
+    assert "redirect" in flags(
+        ["https://grizzliesbrasil.home.blog/feed", "https://home.blog/feed"], set()
+    )
+    assert "history" in flags(
+        ["https://example.org/a", "https://example.org/b"],
+        {sid("https://example.org/b")},
+    )
+
+
+def test_waves():
+    from collections import Counter
+
+    from scripts.expansion.collect import wave
+
+    assert list(Counter(wave(i) for i in range(70569)).values()) == [5000] + [
+        10000
+    ] * 6 + [5569]
+
+
+def test_topic_overrides():
+    from scripts.expansion.review import overrides
+
+    rows = overrides()
+    assert len(rows) == 116
+    assert sum(v == "commercial-review" for v in rows.values()) == 3
+
+
+def test_local_topics():
+    from scripts.expansion.topics import Topics
+
+    topics = Topics(
+        [
+            ("Music", "guitar music albums", "guitar,music,albums"),
+            ("Software", "linux python development", "linux,python,development"),
+        ]
+        * 5
+    )
+    result = topics.predict(["python development linux"] * 2)
+    assert result[0][0] == "Software"
+    assert "linux" in result[0][2]
+
+
+def test_screen():
+    from scripts.expansion.screen import screen
+
+    a = {
+        "chain": ["https://example.org/rss"],
+        "title": "News",
+        "description": "",
+        "language": "en",
+        "audio": 0,
+        "items": [["Hello world!", "https://example.org", "", ""]],
+    }
+    assert "policy" in screen(a, 0, set(), ("Music", 0.1, []))["state"]
+    assert screen({"error": "403"}, 0, set(), None)["state"] == "fetch:403"
